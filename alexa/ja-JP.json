@@ -1,0 +1,78 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "うちの冷蔵庫",
+      "intents": [
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "Out",
+          "samples": [
+            "{food} がなくなった",
+            "{food} なくなった",
+            "{food} が切れた",
+            "{food} 切れた",
+            "{food} がない",
+            "{food} 使い切った"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.Food"
+            }
+          ]
+        },
+        {
+          "name": "Buy",
+          "samples": [
+            "{food} 買っといて",
+            "{food} を買っておいて",
+            "{food} 買って",
+            "{food} を追加して",
+            "{food} を買い物リストに追加して"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.Food"
+            }
+          ]
+        },
+        {
+          "name": "Count",
+          "samples": [
+            "{food} あと {amount} 個",
+            "{food} があと {amount} 個",
+            "{food} 残り {amount} 個",
+            "{food} は残り {amount} 個"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.Food"
+            },
+            {
+              "name": "amount",
+              "type": "AMAZON.NUMBER"
+            }
+          ]
+        }
+      ],
+      "types": []
+    }
+  }
+}
