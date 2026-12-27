@@ -104,7 +104,7 @@ function renderPantry(){
  for(const item of filtered){
   const card=el('div','food-row'),name=el('span','food-row-name');name.title=item.name;
   const glyph=el('span','food-row-glyph',foodGlyph(item));glyph.setAttribute('aria-hidden','true');
-  const label=el('span','food-row-label');label.append(el('span','food-row-title',item.name),el('small','food-row-age',ageLabel(item)));name.append(glyph,label);
+  const label=el('span','food-row-label');label.append(el('span','food-row-title',item.name),el('small','food-row-age',(item.remaining_count ? `残り${item.remaining_count}個 ・ ` : '')+ageLabel(item)));name.append(glyph,label);
   const amount=el('div','quantity-switch');amount.setAttribute('role','group');amount.setAttribute('aria-label',item.name+'の量');
   for(const [value,label] of Object.entries(quantityLevels)){const b=button(label,'quantity-button',()=>setFoodQuantity(item,value));b.setAttribute('aria-label',item.name+'の量を「'+label+'」にする');b.setAttribute('aria-pressed',String((item.quantity_level||'normal')===value));b.disabled=quantityLocks.has(item.id);amount.append(b);}
   const more=button('…','food-more',()=>editFood(item));more.setAttribute('aria-label',item.name+'の編集・削除');
@@ -143,6 +143,9 @@ $('pantryDeleteConfirm').onclick=async()=>{
 };
 function editFood(item=null){
  $('foodId').value=item?.id||'';$('food').value=item?.name||'';$('foodCategory').value=item?categoryFor(item):'auto';
+ $('countField').hidden=!item;
+ $('foodCount').value=item?.remaining_count??'';
+ $('foodCount').defaultValue=$('foodCount').value;
  $('foodQuantity').value=item?.quantity_level||'normal';
  editingFoodDate=item?(registrationDay(item)||''):japanToday();$('foodRegisteredOn').value=editingFoodDate;$('foodRegisteredOn').max=japanToday();
  $('foodDialogTitle').textContent=item?'食材を編集':'食材を追加';$('deleteFood').classList.toggle('hidden',!item);openSheet('foodDialog');
@@ -151,7 +154,7 @@ $('addFood').onclick=()=>editFood();$('emptyAddFood').onclick=()=>editFood();
 async function loadItems(){
  if(!householdId)return;
  const scope=scopeVersion,target=householdId,request=++pantryRequest;
- const {data,error}=await db.from('ingredients').select('id,name,category,quantity_level,registered_on,created_at').eq('household_id',target).order('created_at',{ascending:false});
+ const {data,error}=await db.from('ingredients').select('id,name,category,quantity_level,remaining_count,registered_on,created_at').eq('household_id',target).order('created_at',{ascending:false});
  if(scope!==scopeVersion||request!==pantryRequest)return;
  if(error){$('stockSummary').textContent='読み込めませんでした。もう一度画面を開いてください。';throw error;}
  const next=data||[];
@@ -167,7 +170,10 @@ $('foodForm').onsubmit=async e=>{
  if(!name||!Object.hasOwn(quantityLevels,quantity_level))return;
  if(!id){await addPantryItems([{name,category,quantity_level,registered_on:day||null}],'foodDialog');return;}
  const scope=scopeVersion,target=householdId;$('saveFood').disabled=true;
- try{const values={name,category,quantity_level};if(day!==editingFoodDate)values.registered_on=day||null;const {error}=await db.from('ingredients').update(values).eq('id',id).eq('household_id',target);if(error)throw error;if(scope!==scopeVersion)return;$('foodDialog').close();await loadItems();message('食材を更新しました。');}
+ try{const values={name,category,quantity_level};
+ const count=$('foodCount');
+ if(count.value!==count.defaultValue)values.remaining_count=count.value?Number(count.value):null;
+ if(day!==editingFoodDate)values.registered_on=day||null;const {error}=await db.from('ingredients').update(values).eq('id',id).eq('household_id',target);if(error)throw error;if(scope!==scopeVersion)return;$('foodDialog').close();await loadItems();message('食材を更新しました。');}
  catch(e){message('保存できませんでした：'+e.message);}finally{$('saveFood').disabled=false;}
 };
 async function setFoodQuantity(item,value){
