@@ -27,12 +27,15 @@
             "{food} が切れた",
             "{food} 切れた",
             "{food} がない",
-            "{food} 使い切った"
+            "{food} 使い切った",
+            "{food} を使い切った",
+            "{food} もうない",
+            "{food} がもうない"
           ],
           "slots": [
             {
               "name": "food",
-              "type": "AMAZON.Food"
+              "type": "AMAZON.SearchQuery"
             }
           ]
         },
@@ -43,12 +46,23 @@
             "{food} を買っておいて",
             "{food} 買って",
             "{food} を追加して",
-            "{food} を買い物リストに追加して"
+            "{food} を買い物リストに追加して",
+            "{food} を買っといて",
+            "{food} 買っておいて",
+            "{food} を買って",
+            "{food} 追加して",
+            "{food} もうすぐなくなる",
+            "{food} がもうすぐなくなる",
+            "{food} そろそろなくなる",
+            "{food} がそろそろなくなる",
+            "{food} もうすぐ切れる",
+            "{food} がもうすぐ切れる",
+            "買い物リストに {food} を追加して"
           ],
           "slots": [
             {
               "name": "food",
-              "type": "AMAZON.Food"
+              "type": "AMAZON.SearchQuery"
             }
           ]
         },
