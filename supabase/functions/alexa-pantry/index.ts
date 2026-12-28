@@ -33,9 +33,10 @@ export async function serveAlexa(request: Request) {
       !Number.isFinite(time) || Math.abs(Date.now() - time) > 150000 ||
       !event.request.requestId
     ) return invalid();
+    const sys = event.context.System;
     if (
-      !env("ALEXA_SKILL_ID") ||
-      event.context.System.application.applicationId !== env("ALEXA_SKILL_ID")
+      !sys.application.applicationId?.startsWith("amzn1.ask.skill.") ||
+      !sys.user.userId
     ) return invalid();
     const verifier = new sdk.SkillRequestSignatureVerifier();
     await verifier.verify(body, Object.fromEntries(request.headers));
@@ -44,7 +45,7 @@ export async function serveAlexa(request: Request) {
     return invalid();
   }
 }
-if (import.meta.main) Deno.serve(serveAlexa);
+if (import.meta.main || env("DENO_DEPLOYMENT_ID")) Deno.serve(serveAlexa);
 const say = (text: string, open = false) => ({
   version: "1.0",
   response: {
@@ -53,40 +54,51 @@ const say = (text: string, open = false) => ({
   },
 });
 export const handleVerified = async (event: Envelope) => {
-  const SKILL_ID = env("ALEXA_SKILL_ID"),
-    USER_ID = env("ALEXA_USER_ID"),
-    VOICE_TOKEN = env("ALEXA_VOICE_TOKEN"),
-    SUPABASE_URL = env("SUPABASE_URL"),
-    PUBLISHABLE_KEY = env("SUPABASE_ANON_KEY");
-  const system = event.context?.System, req = event.request;
-  if (
-    !SKILL_ID || !USER_ID || system?.application?.applicationId !== SKILL_ID ||
-    system.user?.userId !== USER_ID
-  ) return say("このアカウントは連携されていません。");
+  const SUPABASE_URL = env("SUPABASE_URL");
+  const apiKey = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}").default ||
+    env("SUPABASE_SERVICE_ROLE_KEY");
+  const system = event.context.System, req = event.request;
+  const identity = JSON.stringify([
+    system.application.applicationId,
+    system.user.userId,
+  ]);
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(identity),
+  );
+  const VOICE_TOKEN = Array.from(
+    new Uint8Array(digest),
+    (n) => n.toString(16).padStart(2, "0"),
+  ).join("");
+  const launch = req.type === "LaunchRequest";
   if (req.type === "SessionEndedRequest") {
     return { version: "1.0", response: {} };
   }
-  const intent = req.intent, op = intent?.name ?? "";
+  const intent = req.intent, op = launch ? "Launch" : intent?.name ?? "";
   if (["AMAZON.StopIntent", "AMAZON.CancelIntent"].includes(op)) {
     return say("終了します。");
   }
   if (
-    !intent || req.type !== "IntentRequest" ||
-    !["Out", "Buy", "Count"].includes(op)
+    !launch && (
+      !intent || req.type !== "IntentRequest" ||
+      !["Out", "Buy", "Count"].includes(op)
+    )
   ) {
     return say(
       "牛乳なくなった、食パン買っといて、卵あと三個、のように言ってください。",
       true,
     );
   }
-  const food = intent.slots?.food?.value?.normalize("NFKC").trim();
+  const food = launch
+    ? "launch"
+    : intent?.slots?.food?.value?.normalize("NFKC").trim();
   if (
     !food || food.length > 50 || /[<>\x00-\x1f]/.test(food) ||
     /^(いつもの|あれ|それ|これ)/.test(food)
   ) {
     return say("食材名を入れて、もう一度お願いします。", true);
   }
-  const amount = op === "Count" ? Number(intent.slots?.amount?.value) : null;
+  const amount = op === "Count" ? Number(intent?.slots?.amount?.value) : null;
   if (
     op === "Count" &&
     (amount === null || !Number.isInteger(amount) || amount < 1 || amount > 999)
@@ -98,14 +110,20 @@ export const handleVerified = async (event: Envelope) => {
   }
   try {
     if (
-      !VOICE_TOKEN || !PUBLISHABLE_KEY ||
+      !VOICE_TOKEN || !apiKey ||
       !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(SUPABASE_URL)
     ) throw Error();
-    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/voice_pantry", {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/alexa_pantry", {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(4500),
-      headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
+      headers: {
+        apikey: apiKey,
+        ...(apiKey.startsWith("eyJ")
+          ? { Authorization: "Bearer " + apiKey }
+          : {}),
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({
         token: VOICE_TOKEN,
         rid: req.requestId,
@@ -117,6 +135,9 @@ export const handleVerified = async (event: Envelope) => {
     if (!r.ok) throw Error();
     const result = await r.json();
     if (typeof result !== "string") throw Error();
+    if (launch && result === "ready") {
+      return say("はい、何を記録しますか？", true);
+    }
     return say(result);
   } catch {
     return say("更新結果を確認できませんでした。アプリで確認してください。");
