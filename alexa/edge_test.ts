@@ -10,11 +10,8 @@ import {
 Deno.test("Reject invalid webhooks and scope verified events to one household", async () => {
   const old = globalThis.fetch;
   const values = {
-    ALEXA_SKILL_ID: "skill",
-    ALEXA_USER_ID: "owner",
-    ALEXA_VOICE_TOKEN: "test",
     SUPABASE_URL: "https://test.supabase.co",
-    SUPABASE_ANON_KEY: "publishable",
+    SUPABASE_SERVICE_ROLE_KEY: "publishable",
   };
   const saved = Object.keys(values).map((k) => [k, Deno.env.get(k)] as const);
   try {
@@ -22,7 +19,7 @@ Deno.test("Reject invalid webhooks and scope verified events to one household", 
     const event = {
       context: {
         System: {
-          application: { applicationId: "skill" },
+          application: { applicationId: "amzn1.ask.skill.test" },
           user: { userId: "owner" },
         },
       },
@@ -34,9 +31,11 @@ Deno.test("Reject invalid webhooks and scope verified events to one household", 
       },
     };
     let calls = 0;
+    const tokens = new Set();
     globalThis.fetch = async (_, opts) => {
       calls++;
       const p = JSON.parse(String(opts?.body));
+      tokens.add(p.token);
       assert.equal(p.food, "牛乳");
       assert.equal(p.op, "Out");
       return Response.json("OK");
@@ -66,15 +65,16 @@ Deno.test("Reject invalid webhooks and scope verified events to one household", 
       400,
     );
     event.context.System.user.userId = "other";
-    await handleVerified(event);
-    assert.equal(calls, 0);
+    const other = await handleVerified(event);
+    assert.equal(calls, 1);
     event.context.System.user.userId = "owner";
     assert.equal(
       JSON.parse(JSON.stringify(await handleVerified(event))).response
         .outputSpeech.text,
       "OK",
     );
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
+    assert.equal(tokens.size, 2);
   } finally {
     globalThis.fetch = old;
     for (const [k, v] of saved) {
