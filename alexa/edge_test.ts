@@ -83,3 +83,22 @@ Deno.test("Reject invalid webhooks and scope verified events to one household", 
     }
   }
 });
+
+import { makeVerifier } from "../supabase/functions/alexa-pantry/index.ts";
+import tls from "node:tls";
+Deno.test("multi-PEM reaches RSA verification but invalid signature still fails", () => {
+  const verifier = makeVerifier() as unknown as {
+    _validateRequestBody: (cert: string, sig: string, body: string) => void;
+  };
+  let error = "";
+  try {
+    verifier._validateRequestBody(
+      tls.rootCertificates.slice(0, 2).join("\n"),
+      "AAAA",
+      "test",
+    );
+  } catch (e) {
+    if (e instanceof Error) error = e.message;
+  }
+  assert.equal(error, "request body and signature does not match");
+});
