@@ -2,7 +2,16 @@
 
 「アレクサ、うちの冷蔵庫を開いて」の後に「牛乳なくなった」「食パン買っといて」「卵あと三個」。食材の個別登録は不要。聞き取りは日本語の AMAZON.Food に依存する。略称の補正は setup.sql の限定ルールのみ。Gemini にデータを送らない。
 
-## 導入順
+## Supabase HTTPS 方式（推奨、AWS アカウント不要）
+
+下の手順1〜3を使用。トークンの保管先は Lambda の代わりに Supabase の Edge Function Secrets とする。手順4は不要。
+
+- 対象のプロジェクトで ALEXA_SKILL_ID、ALEXA_USER_ID（テスト画面の context.System.user.userId）、ALEXA_VOICE_TOKEN を設定する。認証情報はログに出さない。
+- supabase/config.toml を使い supabase functions deploy alexa-pantry を実行。外部から呼び出すこの関数だけ JWT 検証を無効にし、Amazon SDK の署名検証と時刻検証を行う。
+- Alexa のエンドポイントに HTTPS を選び、対象プロジェクト URL の末尾に /functions/v1/alexa-pantry を付けて設定。テストで署名検証、応答時間、テスト用家庭の更新を確認後、手順5へ。署名確認に失敗した場合は検証を無効化せずにログで原因を確認する。
+- deno test --allow-env alexa/edge_test.ts は拒否処理と検証後のモック呼び出しを確認する。実署名やホスト環境での動作は別途確認する。
+
+## 共通準備と Lambda を使用する場合の導入順
 
 1. Echo と同じアカウントで Alexa 開発者コンソールに日本語カスタムスキルを作成し、独自ホスティングを選択。JSON エディターで ja-JP.json を保存してビルド。開発テスト専用としストア公開しない。
 2. 検証用 Supabase で ingredients の id と household_id が UUID、category が「その他」「卵・乳製品」を受け付け、作成者など必須列と削除時の外部キーが既存アプリの動作に合うことを確認。setup.sql を適用してからアプリを更新する。逆順では在庫取得が失敗する。
