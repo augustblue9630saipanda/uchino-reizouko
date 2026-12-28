@@ -12,4 +12,4 @@
 
 ## テスト
 
-deno test --allow-env alexa/edge_test.ts と、@electric-sql/pglite@0.6.4 を入れて node alexa/db_test.mjs を実行。実機からの署名検証と本番の応答時間は別途確認する。index.js、setup.sql、test.mjs は旧 Lambda 試作専用。
+deno test --allow-env --allow-sys=ca alexa/edge_test.ts と、@electric-sql/pglite@0.6.4 を入れて node alexa/db_test.mjs を実行。実機からの署名検証と本番の応答時間は別途確認する。index.js、setup.sql、test.mjs は旧 Lambda 試作専用。
