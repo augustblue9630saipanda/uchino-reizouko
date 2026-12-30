@@ -102,3 +102,65 @@ Deno.test("multi-PEM reaches RSA verification but invalid signature still fails"
   }
   assert.equal(error, "request body and signature does not match");
 });
+Deno.test("pagination, contextual removal, cancel, isolated yes, confirm", async () => {
+  const old = globalThis.fetch;
+  const keys = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+  const saved = keys.map((k) => Deno.env.get(k));
+  try {
+    Deno.env.set(keys[0], "https://test.supabase.co");
+    Deno.env.set(keys[1], "test");
+    const calls: string[] = [];
+    globalThis.fetch = async (_, opts) => {
+      const p = JSON.parse(String(opts?.body));
+      calls.push(p.action);
+      assert.equal(p.target, "Shopping");
+      if (p.action === "List") {
+        return Response.json({ text: "一覧", more: p.first_item === 0 });
+      }
+      assert.equal(p.item, "牛乳");
+      if (p.action === "Prepare") {
+        return Response.json({ text: "削除しますか？", proof: "one" });
+      }
+      assert.equal(p.proof, "one");
+      return Response.json({ text: "削除しました" });
+    };
+    const send = async (
+      name: string,
+      attributes?: NonNullable<
+        Parameters<typeof handleVerified>[0]["session"]
+      >["attributes"],
+    ) =>
+      JSON.parse(JSON.stringify(
+        await handleVerified({
+          context: {
+            System: {
+              application: { applicationId: "test" },
+              user: { userId: "test" },
+            },
+          },
+          session: { new: !attributes, attributes },
+          request: {
+            requestId: crypto.randomUUID(),
+            timestamp: new Date().toISOString(),
+            type: "IntentRequest",
+            intent: { name, slots: { food: { value: "牛乳" } } },
+          },
+        }),
+      ));
+    const list = await send("ListShopping");
+    const more = await send("AMAZON.YesIntent", list.sessionAttributes);
+    const remove = await send("RemoveCurrent", more.sessionAttributes);
+    await send("AMAZON.NoIntent", remove.sessionAttributes);
+    await send("AMAZON.YesIntent");
+    await send("AMAZON.YesIntent", { ...remove.sessionAttributes, until: 0 });
+    assert.equal(calls.join(","), "List,List,Prepare");
+    const fresh = await send("RemoveShopping");
+    await send("AMAZON.YesIntent", fresh.sessionAttributes);
+    assert.equal(calls.join(","), "List,List,Prepare,Prepare,Confirm");
+  } finally {
+    globalThis.fetch = old;
+    keys.forEach((k, i) =>
+      saved[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, saved[i]!)
+    );
+  }
+});

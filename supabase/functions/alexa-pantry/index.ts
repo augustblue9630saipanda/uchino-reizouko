@@ -19,7 +19,15 @@ export function makeVerifier() {
   return instance;
 }
 const env = (key: string) => Deno.env.get(key) ?? "";
+type State = {
+  target: string;
+  offset?: number;
+  item?: string;
+  proof?: string;
+  until?: number;
+};
 type Envelope = {
+  session?: { new: boolean; attributes?: State };
   context: {
     System: {
       application: { applicationId: string };
@@ -134,6 +142,112 @@ export const handleVerified = async (event: Envelope) => {
   if (["AMAZON.StopIntent", "AMAZON.CancelIntent"].includes(op)) {
     return say("終了します。");
   }
+  async function rpc(name: string, fields: Record<string, unknown>) {
+    if (
+      !VOICE_TOKEN || !apiKey ||
+      !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(SUPABASE_URL)
+    ) throw Error();
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(4500),
+      headers: {
+        apikey: apiKey,
+        ...(apiKey.startsWith("eyJ")
+          ? { Authorization: "Bearer " + apiKey }
+          : {}),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        token: VOICE_TOKEN,
+        rid: req.requestId,
+        ...fields,
+      }),
+    });
+    if (!r.ok) throw Error();
+    return await r.json();
+  }
+  const state = event.session?.new === false
+    ? event.session.attributes
+    : undefined;
+  const follow = (text: string, sessionAttributes: State) => ({
+    ...say(text, true),
+    sessionAttributes,
+  });
+  if (req.type === "IntentRequest" && intent) {
+    const yes = op === "AMAZON.YesIntent";
+    const next = op === "AMAZON.NextIntent" || op === "ContinueList";
+    if (op === "AMAZON.NoIntent") {
+      return say(state?.proof ? "削除を取り消しました。" : "終了します。");
+    }
+    const confirm = yes && !!state?.proof && !!state.until &&
+      Date.now() < state.until;
+    if (state?.proof && !confirm) return say("削除を取り消しました。");
+    const page = next || (yes && !!state?.offset);
+    if (yes && !confirm && !page) return say("確認待ちの操作はありません。");
+    if (page && !state?.offset) return say("続きはありません。");
+    const match = /^(Remove|List|Check)(Stock|Shopping|Current)$/.exec(op);
+    if (match || page || confirm) {
+      const target = page || confirm || match?.[2] === "Current"
+        ? state?.target
+        : match?.[2];
+      if (target !== "Stock" && target !== "Shopping") {
+        return say(
+          "買い物リストから牛乳を消して、のように場所と品名を言ってください。",
+          true,
+        );
+      }
+      const action = confirm
+        ? "Confirm"
+        : page
+        ? "List"
+        : match?.[1] === "Remove"
+        ? "Prepare"
+        : match?.[1];
+      const item = confirm
+        ? state?.item
+        : intent.slots?.food?.value?.normalize("NFKC").trim();
+      if (
+        action !== "List" &&
+        (!item || item.length > 50 || /[<>\x00-\x1f]/.test(item) ||
+          /^(全部|全て|すべて|それ|これ|あれ|全部まとめて|すべての品)$/.test(
+            item,
+          ))
+      ) return say("品名を一つ指定してください。", true);
+      const offset = page ? state?.offset ?? 0 : 0;
+      try {
+        const result = await rpc("alexa_lists", {
+          target,
+          action,
+          item: item ?? null,
+          first_item: offset,
+          proof: confirm ? state?.proof : null,
+        });
+        if (typeof result?.text !== "string") throw Error();
+        if (action === "Prepare" && result.proof) {
+          return follow(result.text, {
+            target,
+            item,
+            proof: result.proof,
+            until: Date.now() + 60000,
+          });
+        }
+        if (
+          action === "List" && typeof result.more === "boolean" &&
+          !result.text.endsWith("空です。")
+        ) {
+          return follow(
+            result.text +
+              (result.more ? "続きも読みますか？" : "ほかにありますか？"),
+            { target, offset: result.more ? offset + 6 : 0 },
+          );
+        }
+        return say(result.text);
+      } catch {
+        return say("結果を確認できませんでした。アプリで確認してください。");
+      }
+    }
+  }
   if (
     !launch && (
       !intent || req.type !== "IntentRequest" ||
@@ -141,7 +255,7 @@ export const handleVerified = async (event: Envelope) => {
     )
   ) {
     return say(
-      "牛乳なくなった、食パン買っといて、卵あと三個、のように言ってください。",
+      "中身を教えて、買い物リストを読んで、買い物リストから牛乳を消して、牛乳なくなった、などと言ってください。",
       true,
     );
   }
@@ -165,34 +279,10 @@ export const handleVerified = async (event: Envelope) => {
     );
   }
   try {
-    if (
-      !VOICE_TOKEN || !apiKey ||
-      !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(SUPABASE_URL)
-    ) throw Error();
-    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/alexa_pantry", {
-      method: "POST",
-      redirect: "error",
-      signal: AbortSignal.timeout(4500),
-      headers: {
-        apikey: apiKey,
-        ...(apiKey.startsWith("eyJ")
-          ? { Authorization: "Bearer " + apiKey }
-          : {}),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        token: VOICE_TOKEN,
-        rid: req.requestId,
-        op,
-        food,
-        amount,
-      }),
-    });
-    if (!r.ok) throw Error();
-    const result = await r.json();
+    const result = await rpc("alexa_pantry", { op, food, amount });
     if (typeof result !== "string") throw Error();
     if (launch && result === "ready") {
-      return say("はい、何を記録しますか？", true);
+      return say("はい、何をしますか？", true);
     }
     return say(result);
   } catch {
