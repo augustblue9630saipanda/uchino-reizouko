@@ -1,0 +1,256 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "うちの冷蔵庫",
+      "intents": [
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "Out",
+          "samples": [
+            "{food} がなくなった",
+            "{food} なくなった",
+            "{food} が切れた",
+            "{food} 切れた",
+            "{food} がない",
+            "{food} 使い切った",
+            "{food} を使い切った",
+            "{food} もうない",
+            "{food} がもうない"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "Buy",
+          "samples": [
+            "{food} 買っといて",
+            "{food} を買っておいて",
+            "{food} 買って",
+            "{food} を追加して",
+            "{food} を買い物リストに追加して",
+            "{food} を買っといて",
+            "{food} 買っておいて",
+            "{food} を買って",
+            "{food} 追加して",
+            "{food} もうすぐなくなる",
+            "{food} がもうすぐなくなる",
+            "{food} そろそろなくなる",
+            "{food} がそろそろなくなる",
+            "{food} もうすぐ切れる",
+            "{food} がもうすぐ切れる",
+            "買い物リストに {food} を追加して"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "Count",
+          "samples": [
+            "{food} あと {amount} 個",
+            "{food} があと {amount} 個",
+            "{food} 残り {amount} 個",
+            "{food} は残り {amount} 個"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.Food"
+            },
+            {
+              "name": "amount",
+              "type": "AMAZON.NUMBER"
+            }
+          ]
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NextIntent",
+          "samples": []
+        },
+        {
+          "name": "ListStock",
+          "samples": [
+            "何が入ってる",
+            "何入ってる",
+            "何が入っている",
+            "中身は",
+            "中身を教えて",
+            "冷蔵庫の中身は",
+            "冷蔵庫に何がある",
+            "冷蔵庫に何が入ってる",
+            "冷蔵庫に何入ってる",
+            "冷蔵庫の中身を教えて",
+            "在庫を教えて",
+            "在庫一覧",
+            "何がある",
+            "何があるか教えて"
+          ]
+        },
+        {
+          "name": "ListShopping",
+          "samples": [
+            "買い物リスト",
+            "買い物リストを教えて",
+            "買い物リストを読んで",
+            "買い物リストに何がある",
+            "買い物リストに何が入ってる",
+            "買い物リストの中身は",
+            "リストに何が入ってる",
+            "何をリストに入れてある",
+            "リストを教えて",
+            "リストを読んで",
+            "何を買えばいい",
+            "買うものを教えて",
+            "買うものは"
+          ]
+        },
+        {
+          "name": "ContinueList",
+          "samples": [
+            "続きを教えて",
+            "続きを読んで",
+            "続き",
+            "残りを読んで"
+          ]
+        },
+        {
+          "name": "CheckStock",
+          "samples": [
+            "冷蔵庫に {food} ある",
+            "冷蔵庫に {food} はある",
+            "{food} はある",
+            "{food} ある",
+            "{food} は入ってる",
+            "{food} は冷蔵庫にある"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "CheckShopping",
+          "samples": [
+            "買い物リストに {food} はある",
+            "買い物リストに {food} ある",
+            "リストに {food} 入ってる",
+            "買い物リストに {food} 入ってる",
+            "{food} は買い物リストにある"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "RemoveStock",
+          "samples": [
+            "冷蔵庫から {food} を消して",
+            "冷蔵庫から {food} 消して",
+            "{food} を冷蔵庫から消して",
+            "冷蔵庫から {food} を削除して",
+            "冷蔵庫から {food} 削除して",
+            "{food} を冷蔵庫から削除して",
+            "冷蔵庫から {food} を外して",
+            "冷蔵庫から {food} 外して",
+            "{food} を冷蔵庫から外して",
+            "在庫から {food} を消して",
+            "在庫から {food} 消して",
+            "{food} を在庫から消して",
+            "在庫から {food} を削除して",
+            "在庫から {food} 削除して",
+            "{food} を在庫から削除して",
+            "在庫から {food} を外して",
+            "在庫から {food} 外して",
+            "{food} を在庫から外して"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "RemoveShopping",
+          "samples": [
+            "買い物リストから {food} を消して",
+            "買い物リストから {food} 消して",
+            "{food} を買い物リストから消して",
+            "買い物リストから {food} を削除して",
+            "買い物リストから {food} 削除して",
+            "{food} を買い物リストから削除して",
+            "買い物リストから {food} を外して",
+            "買い物リストから {food} 外して",
+            "{food} を買い物リストから外して",
+            "リストから {food} を消して",
+            "リストから {food} 消して",
+            "{food} をリストから消して",
+            "リストから {food} を削除して",
+            "リストから {food} 削除して",
+            "{food} をリストから削除して",
+            "リストから {food} を外して",
+            "リストから {food} 外して",
+            "{food} をリストから外して"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "RemoveCurrent",
+          "samples": [
+            "{food} を消して",
+            "{food} 消して",
+            "{food} を削除して",
+            "{food} を外して"
+          ],
+          "slots": [
+            {
+              "name": "food",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        }
+      ],
+      "types": []
+    }
+  }
+}

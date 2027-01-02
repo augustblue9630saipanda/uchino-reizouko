@@ -1,0 +1,3 @@
+
+[functions.alexa-pantry]
+verify_jwt = false
